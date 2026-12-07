@@ -1,0 +1,171 @@
+[
+  {
+    "createdAt": "2026-04-15T07:38:26.468Z",
+    "updatedAt": "2026-04-15T11:06:07.000Z",
+    "id": "TvcJhvND0wxvEWLd",
+    "name": "Cloud FinOps — Daily Cost Report",
+    "active": true,
+    "isArchived": false,
+    "nodes": [
+      {
+        "parameters": {
+          "rule": {
+            "interval": [
+              {
+                "triggerAtHour": 8
+              }
+            ]
+          }
+        },
+        "type": "n8n-nodes-base.scheduleTrigger",
+        "typeVersion": 1.2,
+        "position": [
+          0,
+          0
+        ],
+        "id": "920e2e00-68c2-4f9c-b9eb-5f2a31343749",
+        "name": "Schedule Trigger"
+      },
+      {
+        "parameters": {
+          "fileSelector": "C:/Users/User/OneDrive/Desktop/Finops/Finops Cost Analyzer/data/report.json",
+          "options": {}
+        },
+        "type": "n8n-nodes-base.readWriteFile",
+        "typeVersion": 1,
+        "position": [
+          208,
+          0
+        ],
+        "id": "e70a0bd3-777c-485f-a58c-b49e9c001274",
+        "name": "Read/Write Files from Disk",
+        "alwaysOutputData": false
+      },
+      {
+        "parameters": {
+          "jsCode": "// Reads data/report.json (written by watch.py / analyzer.py) and prepares the email fields\nconst item = $input.first();\nconst r = JSON.parse(Buffer.from(item.binary.data.data, 'base64').toString('utf-8'));\n\nconst usd = v => '$' + Math.round(Number(v) || 0).toLocaleString('en-US');\nconst esc = s => String(s ?? '').replace(/[&<>\"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;'}[c]));\nconst latest = r.latest_month || {};\nconst change = latest.change_vs_prev_pct;\nconst ageHours = (Date.now() - new Date(r.generated_at).getTime()) / 36e5;\n\nconst actions = (r.savings_opportunities || []).slice(0, 3).map((o, i) =>\n  `<tr><td style=\"padding:6px 8px;border-bottom:1px solid #eee\">${i + 1}. ${esc(o.service)} <span style=\"color:#888\">(${esc(o.team)})</span></td>` +\n  `<td style=\"padding:6px 8px;border-bottom:1px solid #eee;white-space:nowrap\" dir=\"ltr\"><b>${usd(o.avg_monthly_saving_usd)}</b>/mo</td>` +\n  `<td style=\"padding:6px 8px;border-bottom:1px solid #eee;color:#555\">${esc(o.recommendation)}</td></tr>`\n).join('');\n\nreturn [{ json: {\n  period: `${r.period.start_month} – ${r.period.end_month} (${r.period.month_count} חודשים)`,\n  avg_monthly_spend: usd(r.avg_monthly_spend_usd),\n  total_spend: usd(r.total_spend_usd),\n  monthly_savings: usd(r.avg_monthly_savings_usd),\n  annual_savings: usd(r.annual_savings_usd),\n  waste: (r.avg_waste_pct ?? 0) + '%',\n  most_expensive: r.most_expensive_svc,\n  most_expensive_cost: usd(r.most_expensive_svc_cost_usd),\n  top_category: (r.category_breakdown || [])[0]?.category ?? '',\n  latest_month: latest.month ?? '',\n  latest_spend: usd(latest.spend),\n  latest_change: change == null ? '—' : (change > 0 ? '▲ +' : change < 0 ? '▼ ' : '') + change + '%',\n  top_actions_html: actions,\n  generated_at: new Date(r.generated_at).toLocaleString('he-IL'),\n  stale_warning: ageHours > 48 ? `⚠️ הדוח לא עודכן כבר ${Math.floor(ageHours / 24)} ימים — כדאי להריץ את watch.py` : '',\n}}];"
+        },
+        "type": "n8n-nodes-base.code",
+        "typeVersion": 2,
+        "position": [
+          416,
+          0
+        ],
+        "id": "5c9ca5a7-18a4-4b48-bbaf-f24ca086d323",
+        "name": "Code",
+        "alwaysOutputData": true
+      },
+      {
+        "parameters": {
+          "fromEmail": "orlibitau1@gmail.com",
+          "toEmail": "orlibitau@gmail.com",
+          "subject": "=☁️ דוח עלויות ענן יומי — {{ $json.avg_monthly_spend }} לחודש, חיסכון אפשרי {{ $json.monthly_savings }}",
+          "html": "=<div dir=\"rtl\" style=\"font-family:Arial,sans-serif;max-width:640px;margin:auto;padding:20px;background:#f7f8fa;color:#1a1e28\">\n  <h2 style=\"margin:0 0 4px\">☁️ דוח עלויות ענן יומי — AWS</h2>\n  <div style=\"color:#888;font-size:13px\">תקופת הנתונים: <span dir=\"ltr\">{{ $json.period }}</span></div>\n  <div style=\"color:#c0392b;font-size:13px;margin-top:6px\">{{ $json.stale_warning }}</div>\n  <hr style=\"border:none;border-top:1px solid #ddd;margin:14px 0\"/>\n  <ul style=\"line-height:1.9;padding-right:18px;margin:0\">\n    <li>💰 הוצאה חודשית ממוצעת: <b dir=\"ltr\">{{ $json.avg_monthly_spend }}</b> <span style=\"color:#888\">(סה\"כ לתקופה <span dir=\"ltr\">{{ $json.total_spend }}</span>)</span></li>\n    <li>📉 חיסכון אפשרי: <b dir=\"ltr\">{{ $json.monthly_savings }}</b> לחודש — <b dir=\"ltr\">{{ $json.annual_savings }}</b> לשנה</li>\n    <li>🗑️ שיעור בזבוז (משוקלל לפי עלות): <b>{{ $json.waste }}</b></li>\n    <li>📅 החודש האחרון (<span dir=\"ltr\">{{ $json.latest_month }}</span>): <b dir=\"ltr\">{{ $json.latest_spend }}</b> — <span dir=\"ltr\">{{ $json.latest_change }}</span> לעומת החודש הקודם</li>\n    <li>🔴 השירות היקר ביותר: <b dir=\"ltr\">{{ $json.most_expensive }}</b> (<span dir=\"ltr\">{{ $json.most_expensive_cost }}</span> לתקופה)</li>\n    <li>📊 הקטגוריה היקרה ביותר: <b>{{ $json.top_category }}</b></li>\n  </ul>\n  <h3 style=\"margin:18px 0 6px\">🚀 3 הפעולות עם החיסכון הגדול ביותר</h3>\n  <table dir=\"ltr\" style=\"width:100%;border-collapse:collapse;font-size:13px;background:#fff;text-align:left\">{{ $json.top_actions_html }}</table>\n  <hr style=\"border:none;border-top:1px solid #ddd;margin:18px 0 8px\"/>\n  <p style=\"color:#888;font-size:12px;margin:0\">נוצר אוטומטית מתוך Cloud FinOps Analyzer · הדוח עודכן {{ $json.generated_at }} · דשבורד: http://localhost:5001/</p>\n</div>",
+          "options": {}
+        },
+        "type": "n8n-nodes-base.emailSend",
+        "typeVersion": 2.1,
+        "position": [
+          624,
+          0
+        ],
+        "id": "87e79a63-c3df-445f-aa4f-18cfb77eb08d",
+        "name": "Send email",
+        "webhookId": "19ecc28d-447c-409e-b9f4-d5edbe5d64ba",
+        "credentials": {
+          "smtp": {
+            "id": "oK5hgOLMRvCG60CX",
+            "name": "SMTP account"
+          }
+        }
+      },
+      {
+        "parameters": {},
+        "id": "6f1c2a9e-0d4b-4c1e-9a7f-manualtrig01",
+        "name": "Run manually (test)",
+        "type": "n8n-nodes-base.manualTrigger",
+        "typeVersion": 1,
+        "position": [
+          0,
+          200
+        ]
+      }
+    ],
+    "connections": {
+      "Schedule Trigger": {
+        "main": [
+          [
+            {
+              "node": "Read/Write Files from Disk",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Read/Write Files from Disk": {
+        "main": [
+          [
+            {
+              "node": "Code",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Code": {
+        "main": [
+          [
+            {
+              "node": "Send email",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Run manually (test)": {
+        "main": [
+          [
+            {
+              "node": "Read/Write Files from Disk",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      }
+    },
+    "settings": {
+      "executionOrder": "v1",
+      "timezone": "Asia/Jerusalem"
+    },
+    "staticData": null,
+    "meta": {
+      "templateCredsSetupCompleted": true
+    },
+    "pinData": {},
+    "versionId": "4aa667c4-c3bc-4017-8fd9-049d53606db4",
+    "triggerCount": 0,
+    "tags": [],
+    "shared": [
+      {
+        "createdAt": "2026-04-15T07:38:26.493Z",
+        "updatedAt": "2026-04-15T07:38:26.493Z",
+        "role": "workflow:owner",
+        "workflowId": "TvcJhvND0wxvEWLd",
+        "projectId": "BHn8ib7QUEAjiclm",
+        "project": {
+          "createdAt": "2025-09-02T18:54:13.502Z",
+          "updatedAt": "2025-09-02T18:58:59.499Z",
+          "id": "BHn8ib7QUEAjiclm",
+          "name": "orli bitau <orlibitau@gmail.com>",
+          "type": "personal",
+          "icon": null,
+          "description": null
+        }
+      }
+    ]
+  }
+]

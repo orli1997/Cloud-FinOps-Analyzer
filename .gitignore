@@ -1,0 +1,14 @@
+__pycache__/
+*.pyc
+.venv/
+venv/
+.env
+.vs/
+*.tmp
+~$*.xlsx
+~$*.docx
+~$*.pptx
+
+# Local only
+archive/
+~$*

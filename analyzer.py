@@ -1,293 +1,206 @@
 """
-Investment Operations Analyzer — Analysis Engine
-Computes KPIs, anomaly patterns, reconciliation gaps,
-and automation opportunity scores from synthetic ops data.
+analyzer.py — Cloud cost analysis engine.
+
+Reads the monthly AWS cost workbook (one row per service per month) and builds
+the report consumed by the dashboard, the API and the n8n email workflow.
+
+Important: the workbook covers several months. Totals over the whole period
+are labelled as period totals; monthly and annual figures are derived from
+the average month, never from the period total.
+
+Run directly to regenerate data/report.json once:
+    python analyzer.py
 """
 
-import pandas as pd
-import numpy as np
 import json
+import math
 from pathlib import Path
 
-DATA_DIR = Path(__file__).parent / "data"
+import pandas as pd
 
-# ── Hourly cost of a junior ops analyst (ILS) ──────────────────────────
-ANALYST_HOURLY_RATE_ILS = 80
-WORKING_DAYS_PER_YEAR = 250
+from config import CLOUD_SHEET, CLOUD_XLSX_PATH, REPORT_PATH
 
-
-def load_data():
-    yields = pd.read_csv(DATA_DIR / "yield_checks.csv", parse_dates=["date"])
-    recon = pd.read_csv(DATA_DIR / "reconciliation_log.csv",
-                        parse_dates=["date"])
-    return yields, recon
+REQUIRED_COLUMNS = {
+    "month", "service", "category", "team", "cost_usd",
+    "is_optimizable", "waste_pct", "potential_saving_usd", "notes",
+}
 
 
 # ══════════════════════════════════════════════
-#  YIELD ANALYSIS
+#  LOADING
 # ══════════════════════════════════════════════
 
-def yield_kpis(df: pd.DataFrame) -> dict:
-    total_checks = len(df)
-    anomalies = df[df["status"] == "DISCREPANCY"]
-    n_anomalies = len(anomalies)
-
-    total_manual_min = df["check_duration_min"].sum()
-    anomaly_resolution_min = anomalies["check_duration_min"].sum()
-
-    # Time that would be saved if routine checks were automated
-    routine_checks = df[df["status"] == "OK"]
-    automatable_min = routine_checks["check_duration_min"].sum()
-    automatable_cost_ils = (automatable_min / 60) * ANALYST_HOURLY_RATE_ILS
-
-    # Annualized projection
-    days_in_sample = (df["date"].max() - df["date"].min()).days
-    annualization_factor = WORKING_DAYS_PER_YEAR / max(days_in_sample * 5/7, 1)
-
-    return {
-        "total_checks": int(total_checks),
-        "anomaly_count": int(n_anomalies),
-        "anomaly_rate_pct": round(n_anomalies / total_checks * 100, 1),
-        "total_manual_hours": round(total_manual_min / 60, 1),
-        "automatable_hours": round(automatable_min / 60, 1),
-        "automation_savings_ils_annual": int(automatable_cost_ils * annualization_factor),
-        "avg_check_duration_min": round(df["check_duration_min"].mean(), 1),
-        "avg_anomaly_resolution_min": round(anomalies["check_duration_min"].mean(), 1) if n_anomalies else 0,
-    }
+def _to_pct(value) -> float:
+    """Accepts 35, 35.0, '35%', ' 35 % ' or 0.35-style blanks and returns 35.0."""
+    if value is None or (isinstance(value, float) and math.isnan(value)):
+        return 0.0
+    text = str(value).replace("%", "").strip()
+    return float(text) if text else 0.0
 
 
-def yield_by_asset(df: pd.DataFrame) -> list:
-    grouped = df.groupby(["asset_id", "asset_name", "asset_type"]).agg(
-        checks=("status", "count"),
-        anomalies=("status", lambda x: (x == "DISCREPANCY").sum()),
-        avg_gap_bps=("yield_gap_bps", "mean"),
-        max_gap_bps=("yield_gap_bps", lambda x: x.abs().max()),
-        total_min=("check_duration_min", "sum"),
-    ).reset_index()
+def load_cloud_costs(path: Path = CLOUD_XLSX_PATH, sheet: str = CLOUD_SHEET) -> pd.DataFrame:
+    df = pd.read_excel(path, sheet_name=sheet)
 
-    grouped["anomaly_rate_pct"] = round(
-        grouped["anomalies"] / grouped["checks"] * 100, 1)
-    grouped["avg_gap_bps"] = round(grouped["avg_gap_bps"], 2)
-    grouped["max_gap_bps"] = round(grouped["max_gap_bps"], 2)
+    missing = REQUIRED_COLUMNS - set(df.columns)
+    if missing:
+        raise ValueError(f"{path.name}: sheet '{sheet}' is missing columns {sorted(missing)}")
 
-    return grouped.sort_values("anomaly_rate_pct", ascending=False).to_dict(orient="records")
-
-
-def yield_trend(df: pd.DataFrame) -> list:
-    daily = df.groupby("date").agg(
-        checks=("status", "count"),
-        anomalies=("status", lambda x: (x == "DISCREPANCY").sum()),
-        avg_gap_bps=("yield_gap_bps", lambda x: x.abs().mean()),
-        total_min=("check_duration_min", "sum"),
-    ).reset_index()
-
-    daily["anomaly_rate_pct"] = round(
-        daily["anomalies"] / daily["checks"] * 100, 1)
-    daily["date"] = daily["date"].dt.strftime("%Y-%m-%d")
-    daily["avg_gap_bps"] = round(daily["avg_gap_bps"], 2)
-    return daily.to_dict(orient="records")
+    df = df.dropna(subset=["service", "month"]).copy()
+    df["month"] = df["month"].astype(str).str.slice(0, 7)          # '2025-01'
+    df["waste_pct"] = df["waste_pct"].map(_to_pct)
+    df["cost_usd"] = pd.to_numeric(df["cost_usd"], errors="coerce").fillna(0.0)
+    df["potential_saving_usd"] = pd.to_numeric(df["potential_saving_usd"], errors="coerce").fillna(0.0)
+    df["is_optimizable"] = df["is_optimizable"].astype(str).str.strip().str.capitalize()
+    df["notes"] = df["notes"].fillna("")
+    return df
 
 
 # ══════════════════════════════════════════════
-#  RECONCILIATION ANALYSIS
+#  KPIs
 # ══════════════════════════════════════════════
 
-def recon_kpis(df: pd.DataFrame) -> dict:
-    total_runs = len(df)
-    mismatches = df[df["status"] == "MISMATCH"]
-    n_mismatches = len(mismatches)
-
-    total_manual_fix_min = df["manual_fix_min"].sum()
-    automatable_cost_ils = (total_manual_fix_min / 60) * \
-        ANALYST_HOURLY_RATE_ILS
-
-    days_in_sample = (df["date"].max() - df["date"].min()).days
-    annualization_factor = WORKING_DAYS_PER_YEAR / max(days_in_sample * 5/7, 1)
-
-    top_cause = (
-        mismatches["root_cause"].value_counts().idxmax()
-        if n_mismatches else "N/A"
-    )
-
-    return {
-        "total_runs": int(total_runs),
-        "mismatch_count": int(n_mismatches),
-        "mismatch_rate_pct": round(n_mismatches / total_runs * 100, 1),
-        "total_fix_hours": round(total_manual_fix_min / 60, 1),
-        "automation_savings_ils_annual": int(automatable_cost_ils * annualization_factor),
-        "avg_delta_ils": round(mismatches["delta"].abs().mean(), 0) if n_mismatches else 0,
-        "max_delta_ils": round(mismatches["delta"].abs().max(), 0) if n_mismatches else 0,
-        "top_root_cause": top_cause,
-    }
+def _pct(part: float, whole: float) -> float:
+    return round(part / whole * 100, 1) if whole else 0.0
 
 
-def recon_by_system_pair(df: pd.DataFrame) -> list:
-    grouped = df.groupby(["system_a", "system_b"]).agg(
-        runs=("status", "count"),
-        mismatches=("status", lambda x: (x == "MISMATCH").sum()),
-        avg_delta=("delta", lambda x: x.abs().mean()),
-        total_fix_min=("manual_fix_min", "sum"),
-    ).reset_index()
-
-    grouped["mismatch_rate_pct"] = round(
-        grouped["mismatches"] / grouped["runs"] * 100, 1)
-    grouped["avg_delta"] = round(grouped["avg_delta"], 0)
-    grouped["pair"] = grouped["system_a"] + " ↔ " + grouped["system_b"]
-    return grouped.sort_values("mismatch_rate_pct", ascending=False).to_dict(orient="records")
+def monthly_summary(df: pd.DataFrame) -> list:
+    m = df.groupby("month").agg(spend=("cost_usd", "sum"),
+                                savings=("potential_saving_usd", "sum")).reset_index()
+    m["waste_pct"] = [_pct(s, c) for s, c in zip(m["savings"], m["spend"])]
+    m["change_vs_prev_pct"] = (m["spend"].pct_change() * 100).round(1)
+    return m.sort_values("month").to_dict(orient="records")
 
 
-def recon_root_causes(df: pd.DataFrame) -> list:
-    causes = (
-        df[df["status"] == "MISMATCH"]["root_cause"]
-        .value_counts()
-        .reset_index()
-    )
-    causes.columns = ["cause", "count"]
-    causes["pct"] = round(causes["count"] / causes["count"].sum() * 100, 1)
-    return causes.to_dict(orient="records")
+def category_breakdown(df: pd.DataFrame) -> list:
+    g = df.groupby("category").agg(cost=("cost_usd", "sum"),
+                                   savings=("potential_saving_usd", "sum")).reset_index()
+    g["waste_pct"] = [_pct(s, c) for s, c in zip(g["savings"], g["cost"])]
+    return g.sort_values("cost", ascending=False).to_dict(orient="records")
 
 
-def recon_heatmap(df: pd.DataFrame) -> list:
-    """Returns mismatch rate per asset × system pair — used for heatmap."""
-    grouped = df.groupby(["asset_id", "system_a", "system_b"]).agg(
-        runs=("status", "count"),
-        mismatches=("status", lambda x: (x == "MISMATCH").sum()),
-    ).reset_index()
-    grouped["mismatch_rate_pct"] = round(
-        grouped["mismatches"] / grouped["runs"] * 100, 1)
-    grouped["pair"] = grouped["system_a"] + " ↔ " + grouped["system_b"]
-    return grouped[["asset_id", "pair", "mismatch_rate_pct"]].to_dict(orient="records")
+def team_breakdown(df: pd.DataFrame) -> list:
+    g = df.groupby("team").agg(cost=("cost_usd", "sum"),
+                               savings=("potential_saving_usd", "sum")).reset_index()
+    g["waste_pct"] = [_pct(s, c) for s, c in zip(g["savings"], g["cost"])]
+    return g.sort_values("cost", ascending=False).to_dict(orient="records")
 
 
-# ══════════════════════════════════════════════
-#  AUTOMATION OPPORTUNITY SCORE
-# ══════════════════════════════════════════════
+def savings_opportunities(df: pd.DataFrame) -> list:
+    """One line per service (and team) with its average monthly saving — the action list."""
+    n_months = df["month"].nunique()
+    latest = df["month"].max()
 
-def automation_score(yields: pd.DataFrame, recon: pd.DataFrame) -> list:
-    """
-    Scores each process type on a 0–100 automation opportunity index.
-    Formula: (frequency_score × 0.35) + (time_cost_score × 0.35) + (error_risk_score × 0.30)
-    Higher = more urgent to automate.
-    """
-    processes = []
-
-    # Yield routine checks
-    routine_yield = yields[yields["status"] == "OK"]
-    yield_freq = len(routine_yield)
-    yield_time = routine_yield["check_duration_min"].sum()
-    processes.append({
-        "process": "Daily yield verification (routine)",
-        "category": "Yield",
-        "frequency_per_quarter": int(yield_freq),
-        "total_manual_hours": round(yield_time / 60, 1),
-        "error_rate_pct": 0.0,
-        "automatable": True,
-        "complexity": "Low",
-    })
-
-    # Yield anomaly investigation
-    anomaly_yield = yields[yields["status"] == "DISCREPANCY"]
-    processes.append({
-        "process": "Yield anomaly investigation",
-        "category": "Yield",
-        "frequency_per_quarter": int(len(anomaly_yield)),
-        "total_manual_hours": round(anomaly_yield["check_duration_min"].sum() / 60, 1),
-        "error_rate_pct": 0.0,
-        "automatable": False,
-        "complexity": "High",
-    })
-
-    # Recon per system pair
-    for (sys_a, sys_b), grp in recon.groupby(["system_a", "system_b"]):
-        matched = grp[grp["status"] == "MATCHED"]
-        mismatched = grp[grp["status"] == "MISMATCH"]
-        processes.append({
-            "process": f"Reconciliation {sys_a} ↔ {sys_b}",
-            "category": "Reconciliation",
-            "frequency_per_quarter": int(len(grp)),
-            "total_manual_hours": round(grp["recon_duration_min"].sum() / 60, 1),
-            "error_rate_pct": round(len(mismatched) / len(grp) * 100, 1),
-            "automatable": True,
-            "complexity": "Medium",
+    rows = []
+    for (service, team), grp in df.groupby(["service", "team"]):
+        saving_total = grp["potential_saving_usd"].sum()
+        if saving_total <= 0:
+            continue
+        avg_saving = saving_total / n_months
+        latest_rows = grp[grp["month"] == latest]
+        rec_row = latest_rows.iloc[0] if len(latest_rows) else grp.iloc[-1]
+        rows.append({
+            "service": service,
+            "team": team,
+            "category": rec_row["category"],
+            "avg_monthly_cost_usd": round(grp["cost_usd"].sum() / n_months, 2),
+            "avg_monthly_saving_usd": round(avg_saving, 2),
+            "annual_saving_usd": round(avg_saving * 12, 2),
+            "waste_pct": _pct(saving_total, grp["cost_usd"].sum()),
+            "recommendation": rec_row["notes"],
         })
-
-    df = pd.DataFrame(processes)
-
-    # Normalize scores 0–100
-    def norm(series):
-        mn, mx = series.min(), series.max()
-        if mx == mn:
-            return pd.Series([50] * len(series))
-        return (series - mn) / (mx - mn) * 100
-
-    df["freq_score"] = norm(df["frequency_per_quarter"])
-    df["time_score"] = norm(df["total_manual_hours"])
-    df["error_score"] = norm(df["error_rate_pct"])
-
-    df["automation_score"] = (
-        df["freq_score"] * 0.35 +
-        df["time_score"] * 0.35 +
-        df["error_score"] * 0.30
-    ).round(1)
-
-    df["annual_cost_ils"] = (
-        df["total_manual_hours"] * 4 * ANALYST_HOURLY_RATE_ILS
-    ).astype(int)
-
-    cols = [
-        "process", "category", "frequency_per_quarter",
-        "total_manual_hours", "error_rate_pct",
-        "automatable", "complexity",
-        "automation_score", "annual_cost_ils"
-    ]
-    return df[cols].sort_values("automation_score", ascending=False).to_dict(orient="records")
+    return sorted(rows, key=lambda r: r["avg_monthly_saving_usd"], reverse=True)
 
 
-# ══════════════════════════════════════════════
-#  MASTER SUMMARY — used by API endpoint
-# ══════════════════════════════════════════════
+def build_report(df: pd.DataFrame, source_name: str = "") -> dict:
+    months = sorted(df["month"].unique())
+    n_months = len(months)
 
-def build_full_report() -> dict:
-    yields, recon = load_data()
+    total_spend = float(df["cost_usd"].sum())
+    total_savings = float(df["potential_saving_usd"].sum())
+    avg_monthly_spend = total_spend / n_months
+    avg_monthly_savings = total_savings / n_months
 
-    y_kpis = yield_kpis(yields)
-    r_kpis = recon_kpis(recon)
+    by_service = df.groupby("service")["cost_usd"].sum().sort_values(ascending=False)
+    monthly = monthly_summary(df)
+    latest = monthly[-1]
 
-    total_annual_savings = (
-        y_kpis["automation_savings_ils_annual"] +
-        r_kpis["automation_savings_ils_annual"]
-    )
+    services = df.to_dict(orient="records")
 
     return {
-        "generated_at": pd.Timestamp.now().isoformat(),
-        "summary": {
-            "total_annual_savings_ils": total_annual_savings,
-            "total_manual_hours_quarter": round(
-                y_kpis["total_manual_hours"] + r_kpis["total_fix_hours"], 1
-            ),
-            "processes_analyzed": 6,
-            "data_period_days": 90,
+        "generated_at": pd.Timestamp.now().isoformat(timespec="seconds"),
+        "data_source": source_name,
+        "period": {
+            "start_month": months[0],
+            "end_month": months[-1],
+            "month_count": n_months,
         },
-        "yield": {
-            "kpis": y_kpis,
-            "by_asset": yield_by_asset(yields),
-            "trend": yield_trend(yields),
-        },
-        "reconciliation": {
-            "kpis": r_kpis,
-            "by_system_pair": recon_by_system_pair(recon),
-            "root_causes": recon_root_causes(recon),
-            "heatmap": recon_heatmap(recon),
-        },
-        "automation_opportunities": automation_score(yields, recon),
+
+        # Period totals (whole workbook)
+        "total_spend_usd": round(total_spend, 2),
+        "potential_savings_usd": round(total_savings, 2),
+
+        # Normalised figures — use these for "per month" / "per year" claims
+        "avg_monthly_spend_usd": round(avg_monthly_spend, 2),
+        "avg_monthly_savings_usd": round(avg_monthly_savings, 2),
+        "annual_spend_usd": round(avg_monthly_spend * 12, 2),
+        "annual_savings_usd": round(avg_monthly_savings * 12, 2),
+
+        # Cost-weighted: potential savings / spend. A plain mean of the
+        # per-row percentages would give a 0% Lambda row the same weight as EC2.
+        "avg_waste_pct": _pct(total_savings, total_spend),
+
+        "latest_month": latest,
+        "most_expensive_svc": by_service.index[0],
+        "most_expensive_svc_cost_usd": round(float(by_service.iloc[0]), 2),
+        "services_tracked": int(df["service"].nunique()),
+        "services_optimizable": int(df.loc[df["is_optimizable"] == "Yes", "service"].nunique()),
+
+        "cost_by_category": {r["category"]: r["cost"] for r in category_breakdown(df)},
+        "category_breakdown": category_breakdown(df),
+        "team_breakdown": team_breakdown(df),
+        "monthly": monthly,
+        "savings_opportunities": savings_opportunities(df),
+        "services": services,
     }
+
+
+# ══════════════════════════════════════════════
+#  OUTPUT
+# ══════════════════════════════════════════════
+
+def sanitize(obj):
+    """Make the report JSON-safe: NaN/Inf -> None, numpy scalars -> Python numbers."""
+    if isinstance(obj, dict):
+        return {str(k): sanitize(v) for k, v in obj.items()}
+    if isinstance(obj, (list, tuple)):
+        return [sanitize(v) for v in obj]
+    if hasattr(obj, "item") and not isinstance(obj, (str, bytes)):   # numpy scalar
+        obj = obj.item()
+    if isinstance(obj, float) and (math.isnan(obj) or math.isinf(obj)):
+        return None
+    return obj
+
+
+def write_report(report: dict, path: Path = REPORT_PATH) -> None:
+    tmp = path.with_suffix(".tmp")
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump(sanitize(report), f, indent=2, ensure_ascii=False, default=str)
+    tmp.replace(path)          # atomic: readers never see a half-written file
+
+
+def run(path: Path = CLOUD_XLSX_PATH) -> dict:
+    report = build_report(load_cloud_costs(path), source_name=path.name)
+    write_report(report)
+    return report
 
 
 if __name__ == "__main__":
-    report = build_full_report()
-    out = Path(__file__).parent / "data" / "report.json"
-    with open(out, "w") as f:
-        json.dump(report, f, indent=2, default=str)
-    print(f"Report written to {out}")
-    print(
-        f"Total annual savings: ₪{report['summary']['total_annual_savings_ils']:,}")
+    r = run()
+    p = r["period"]
+    print(f"Report written to {REPORT_PATH}")
+    print(f"Period: {p['start_month']} → {p['end_month']} ({p['month_count']} months)")
+    print(f"Total spend (period): ${r['total_spend_usd']:,.0f}")
+    print(f"Avg monthly spend:    ${r['avg_monthly_spend_usd']:,.0f}")
+    print(f"Avg monthly savings:  ${r['avg_monthly_savings_usd']:,.0f}")
+    print(f"Annual savings:       ${r['annual_savings_usd']:,.0f}")
+    print(f"Waste (cost-weighted): {r['avg_waste_pct']}%")

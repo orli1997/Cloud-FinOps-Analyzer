@@ -1,0 +1,615 @@
+{
+  "generated_at": "2026-12-07T19:54:54",
+  "data_source": "cloud_costs_Q1_2025.xlsx",
+  "period": {
+    "start_month": "2025-01",
+    "end_month": "2025-03",
+    "month_count": 3
+  },
+  "total_spend_usd": 14555.0,
+  "potential_savings_usd": 4182.0,
+  "avg_monthly_spend_usd": 4851.67,
+  "avg_monthly_savings_usd": 1394.0,
+  "annual_spend_usd": 58220.0,
+  "annual_savings_usd": 16728.0,
+  "avg_waste_pct": 28.7,
+  "latest_month": {
+    "month": "2025-03",
+    "spend": 4907,
+    "savings": 1415,
+    "waste_pct": 28.8,
+    "change_vs_prev_pct": 2.0
+  },
+  "most_expensive_svc": "EC2 — r6i.2xlarge",
+  "most_expensive_svc_cost_usd": 5520.0,
+  "services_tracked": 10,
+  "services_optimizable": 7,
+  "cost_by_category": {
+    "Compute": 9005,
+    "Database": 2310,
+    "Storage": 1890,
+    "Network": 930,
+    "Monitoring": 420
+  },
+  "category_breakdown": [
+    {
+      "category": "Compute",
+      "cost": 9005,
+      "savings": 3188,
+      "waste_pct": 35.4
+    },
+    {
+      "category": "Database",
+      "cost": 2310,
+      "savings": 228,
+      "waste_pct": 9.9
+    },
+    {
+      "category": "Storage",
+      "cost": 1890,
+      "savings": 370,
+      "waste_pct": 19.6
+    },
+    {
+      "category": "Network",
+      "cost": 930,
+      "savings": 186,
+      "waste_pct": 20.0
+    },
+    {
+      "category": "Monitoring",
+      "cost": 420,
+      "savings": 210,
+      "waste_pct": 50.0
+    }
+  ],
+  "team_breakdown": [
+    {
+      "team": "Trading Systems",
+      "cost": 5520,
+      "savings": 1932,
+      "waste_pct": 35.0
+    },
+    {
+      "team": "Platform",
+      "cost": 2280,
+      "savings": 684,
+      "waste_pct": 30.0
+    },
+    {
+      "team": "Risk Management",
+      "cost": 1740,
+      "savings": 0,
+      "waste_pct": 0.0
+    },
+    {
+      "team": "Data Lake",
+      "cost": 1333,
+      "savings": 370,
+      "waste_pct": 27.8
+    },
+    {
+      "team": "All Teams",
+      "cost": 930,
+      "savings": 186,
+      "waste_pct": 20.0
+    },
+    {
+      "team": "Analytics",
+      "cost": 920,
+      "savings": 572,
+      "waste_pct": 62.2
+    },
+    {
+      "team": "Reporting",
+      "cost": 570,
+      "savings": 228,
+      "waste_pct": 40.0
+    },
+    {
+      "team": "Compliance",
+      "cost": 557,
+      "savings": 0,
+      "waste_pct": 0.0
+    },
+    {
+      "team": "DevOps",
+      "cost": 420,
+      "savings": 210,
+      "waste_pct": 50.0
+    },
+    {
+      "team": "Automation",
+      "cost": 285,
+      "savings": 0,
+      "waste_pct": 0.0
+    }
+  ],
+  "monthly": [
+    {
+      "month": "2025-01",
+      "spend": 4835,
+      "savings": 1377,
+      "waste_pct": 28.5,
+      "change_vs_prev_pct": null
+    },
+    {
+      "month": "2025-02",
+      "spend": 4813,
+      "savings": 1390,
+      "waste_pct": 28.9,
+      "change_vs_prev_pct": -0.5
+    },
+    {
+      "month": "2025-03",
+      "spend": 4907,
+      "savings": 1415,
+      "waste_pct": 28.8,
+      "change_vs_prev_pct": 2.0
+    }
+  ],
+  "savings_opportunities": [
+    {
+      "service": "EC2 — r6i.2xlarge",
+      "team": "Trading Systems",
+      "category": "Compute",
+      "avg_monthly_cost_usd": 1840.0,
+      "avg_monthly_saving_usd": 644.0,
+      "annual_saving_usd": 7728.0,
+      "waste_pct": 35.0,
+      "recommendation": "Reserved instance would save 35%"
+    },
+    {
+      "service": "EKS Cluster",
+      "team": "Platform",
+      "category": "Compute",
+      "avg_monthly_cost_usd": 760.0,
+      "avg_monthly_saving_usd": 228.0,
+      "annual_saving_usd": 2736.0,
+      "waste_pct": 30.0,
+      "recommendation": "Spot nodes for non-critical workloads"
+    },
+    {
+      "service": "EC2 — t3.medium",
+      "team": "Analytics",
+      "category": "Compute",
+      "avg_monthly_cost_usd": 306.67,
+      "avg_monthly_saving_usd": 190.67,
+      "annual_saving_usd": 2288.0,
+      "waste_pct": 62.2,
+      "recommendation": "Rightsizing recommendation: t3.small"
+    },
+    {
+      "service": "S3 — Standard",
+      "team": "Data Lake",
+      "category": "Storage",
+      "avg_monthly_cost_usd": 444.33,
+      "avg_monthly_saving_usd": 123.33,
+      "annual_saving_usd": 1480.0,
+      "waste_pct": 27.8,
+      "recommendation": "Lifecycle policy saves ~$140/mo"
+    },
+    {
+      "service": "RDS — db.t3.medium",
+      "team": "Reporting",
+      "category": "Database",
+      "avg_monthly_cost_usd": 190.0,
+      "avg_monthly_saving_usd": 76.0,
+      "annual_saving_usd": 912.0,
+      "waste_pct": 40.0,
+      "recommendation": "Dev DB — schedule shutdown weekends"
+    },
+    {
+      "service": "CloudWatch",
+      "team": "DevOps",
+      "category": "Monitoring",
+      "avg_monthly_cost_usd": 140.0,
+      "avg_monthly_saving_usd": 70.0,
+      "annual_saving_usd": 840.0,
+      "waste_pct": 50.0,
+      "recommendation": "Switch to 30-day retention policy"
+    },
+    {
+      "service": "Data Transfer",
+      "team": "All Teams",
+      "category": "Network",
+      "avg_monthly_cost_usd": 310.0,
+      "avg_monthly_saving_usd": 62.0,
+      "annual_saving_usd": 744.0,
+      "waste_pct": 20.0,
+      "recommendation": "VPC endpoints would reduce cost"
+    }
+  ],
+  "services": [
+    {
+      "month": "2025-01",
+      "service": "EC2 — r6i.2xlarge",
+      "category": "Compute",
+      "team": "Trading Systems",
+      "cost_usd": 1840,
+      "usage_hours": 744.0,
+      "cost_per_hour": 2.473,
+      "is_optimizable": "Yes",
+      "waste_pct": 35.0,
+      "potential_saving_usd": 644,
+      "notes": "Reserved instance would save 35%"
+    },
+    {
+      "month": "2025-01",
+      "service": "EC2 — t3.medium",
+      "category": "Compute",
+      "team": "Analytics",
+      "cost_usd": 320,
+      "usage_hours": 744.0,
+      "cost_per_hour": 0.43,
+      "is_optimizable": "Yes",
+      "waste_pct": 60.0,
+      "potential_saving_usd": 192,
+      "notes": "Idle 60% of time — rightsizing needed"
+    },
+    {
+      "month": "2025-01",
+      "service": "RDS — db.r6g.large",
+      "category": "Database",
+      "team": "Risk Management",
+      "cost_usd": 580,
+      "usage_hours": 744.0,
+      "cost_per_hour": 0.78,
+      "is_optimizable": "No",
+      "waste_pct": 0.0,
+      "potential_saving_usd": 0,
+      "notes": "Production DB — cannot reduce"
+    },
+    {
+      "month": "2025-01",
+      "service": "RDS — db.t3.medium",
+      "category": "Database",
+      "team": "Reporting",
+      "cost_usd": 190,
+      "usage_hours": 744.0,
+      "cost_per_hour": 0.255,
+      "is_optimizable": "Yes",
+      "waste_pct": 40.0,
+      "potential_saving_usd": 76,
+      "notes": "Dev DB running 24/7 — schedule off-hours"
+    },
+    {
+      "month": "2025-01",
+      "service": "S3 — Standard",
+      "category": "Storage",
+      "team": "Data Lake",
+      "cost_usd": 420,
+      "usage_hours": null,
+      "cost_per_hour": null,
+      "is_optimizable": "Yes",
+      "waste_pct": 25.0,
+      "potential_saving_usd": 105,
+      "notes": "Old reports not archived to Glacier"
+    },
+    {
+      "month": "2025-01",
+      "service": "S3 — Intelligent",
+      "category": "Storage",
+      "team": "Compliance",
+      "cost_usd": 180,
+      "usage_hours": null,
+      "cost_per_hour": null,
+      "is_optimizable": "No",
+      "waste_pct": 0.0,
+      "potential_saving_usd": 0,
+      "notes": "Regulatory data — cannot move"
+    },
+    {
+      "month": "2025-01",
+      "service": "Lambda",
+      "category": "Compute",
+      "team": "Automation",
+      "cost_usd": 95,
+      "usage_hours": null,
+      "cost_per_hour": null,
+      "is_optimizable": "No",
+      "waste_pct": 0.0,
+      "potential_saving_usd": 0,
+      "notes": "Pay-per-use — already optimized"
+    },
+    {
+      "month": "2025-01",
+      "service": "CloudWatch",
+      "category": "Monitoring",
+      "team": "DevOps",
+      "cost_usd": 140,
+      "usage_hours": null,
+      "cost_per_hour": null,
+      "is_optimizable": "Yes",
+      "waste_pct": 50.0,
+      "potential_saving_usd": 70,
+      "notes": "Excessive log retention — reduce to 30 days"
+    },
+    {
+      "month": "2025-01",
+      "service": "Data Transfer",
+      "category": "Network",
+      "team": "All Teams",
+      "cost_usd": 310,
+      "usage_hours": null,
+      "cost_per_hour": null,
+      "is_optimizable": "Yes",
+      "waste_pct": 20.0,
+      "potential_saving_usd": 62,
+      "notes": "Cross-AZ traffic — consolidate services"
+    },
+    {
+      "month": "2025-01",
+      "service": "EKS Cluster",
+      "category": "Compute",
+      "team": "Platform",
+      "cost_usd": 760,
+      "usage_hours": 744.0,
+      "cost_per_hour": 1.022,
+      "is_optimizable": "Yes",
+      "waste_pct": 30.0,
+      "potential_saving_usd": 228,
+      "notes": "Cluster oversized for current workload"
+    },
+    {
+      "month": "2025-02",
+      "service": "EC2 — r6i.2xlarge",
+      "category": "Compute",
+      "team": "Trading Systems",
+      "cost_usd": 1840,
+      "usage_hours": 672.0,
+      "cost_per_hour": 2.738,
+      "is_optimizable": "Yes",
+      "waste_pct": 35.0,
+      "potential_saving_usd": 644,
+      "notes": "Reserved instance would save 35%"
+    },
+    {
+      "month": "2025-02",
+      "service": "EC2 — t3.medium",
+      "category": "Compute",
+      "team": "Analytics",
+      "cost_usd": 290,
+      "usage_hours": 672.0,
+      "cost_per_hour": 0.432,
+      "is_optimizable": "Yes",
+      "waste_pct": 65.0,
+      "potential_saving_usd": 188,
+      "notes": "Usage dropped — consider Spot instances"
+    },
+    {
+      "month": "2025-02",
+      "service": "RDS — db.r6g.large",
+      "category": "Database",
+      "team": "Risk Management",
+      "cost_usd": 580,
+      "usage_hours": 672.0,
+      "cost_per_hour": 0.863,
+      "is_optimizable": "No",
+      "waste_pct": 0.0,
+      "potential_saving_usd": 0,
+      "notes": "Production DB — cannot reduce"
+    },
+    {
+      "month": "2025-02",
+      "service": "RDS — db.t3.medium",
+      "category": "Database",
+      "team": "Reporting",
+      "cost_usd": 190,
+      "usage_hours": 672.0,
+      "cost_per_hour": 0.283,
+      "is_optimizable": "Yes",
+      "waste_pct": 40.0,
+      "potential_saving_usd": 76,
+      "notes": "Dev DB running 24/7 — schedule off-hours"
+    },
+    {
+      "month": "2025-02",
+      "service": "S3 — Standard",
+      "category": "Storage",
+      "team": "Data Lake",
+      "cost_usd": 445,
+      "usage_hours": null,
+      "cost_per_hour": null,
+      "is_optimizable": "Yes",
+      "waste_pct": 28.0,
+      "potential_saving_usd": 125,
+      "notes": "Data growing — lifecycle policy needed"
+    },
+    {
+      "month": "2025-02",
+      "service": "S3 — Intelligent",
+      "category": "Storage",
+      "team": "Compliance",
+      "cost_usd": 185,
+      "usage_hours": null,
+      "cost_per_hour": null,
+      "is_optimizable": "No",
+      "waste_pct": 0.0,
+      "potential_saving_usd": 0,
+      "notes": "Regulatory data — cannot move"
+    },
+    {
+      "month": "2025-02",
+      "service": "Lambda",
+      "category": "Compute",
+      "team": "Automation",
+      "cost_usd": 88,
+      "usage_hours": null,
+      "cost_per_hour": null,
+      "is_optimizable": "No",
+      "waste_pct": 0.0,
+      "potential_saving_usd": 0,
+      "notes": "Pay-per-use — already optimized"
+    },
+    {
+      "month": "2025-02",
+      "service": "CloudWatch",
+      "category": "Monitoring",
+      "team": "DevOps",
+      "cost_usd": 140,
+      "usage_hours": null,
+      "cost_per_hour": null,
+      "is_optimizable": "Yes",
+      "waste_pct": 50.0,
+      "potential_saving_usd": 70,
+      "notes": "Excessive log retention — reduce to 30 days"
+    },
+    {
+      "month": "2025-02",
+      "service": "Data Transfer",
+      "category": "Network",
+      "team": "All Teams",
+      "cost_usd": 295,
+      "usage_hours": null,
+      "cost_per_hour": null,
+      "is_optimizable": "Yes",
+      "waste_pct": 20.0,
+      "potential_saving_usd": 59,
+      "notes": "Cross-AZ traffic — consolidate services"
+    },
+    {
+      "month": "2025-02",
+      "service": "EKS Cluster",
+      "category": "Compute",
+      "team": "Platform",
+      "cost_usd": 760,
+      "usage_hours": 672.0,
+      "cost_per_hour": 1.131,
+      "is_optimizable": "Yes",
+      "waste_pct": 30.0,
+      "potential_saving_usd": 228,
+      "notes": "Node autoscaling not configured"
+    },
+    {
+      "month": "2025-03",
+      "service": "EC2 — r6i.2xlarge",
+      "category": "Compute",
+      "team": "Trading Systems",
+      "cost_usd": 1840,
+      "usage_hours": 744.0,
+      "cost_per_hour": 2.473,
+      "is_optimizable": "Yes",
+      "waste_pct": 35.0,
+      "potential_saving_usd": 644,
+      "notes": "Reserved instance would save 35%"
+    },
+    {
+      "month": "2025-03",
+      "service": "EC2 — t3.medium",
+      "category": "Compute",
+      "team": "Analytics",
+      "cost_usd": 310,
+      "usage_hours": 744.0,
+      "cost_per_hour": 0.417,
+      "is_optimizable": "Yes",
+      "waste_pct": 62.0,
+      "potential_saving_usd": 192,
+      "notes": "Rightsizing recommendation: t3.small"
+    },
+    {
+      "month": "2025-03",
+      "service": "RDS — db.r6g.large",
+      "category": "Database",
+      "team": "Risk Management",
+      "cost_usd": 580,
+      "usage_hours": 744.0,
+      "cost_per_hour": 0.78,
+      "is_optimizable": "No",
+      "waste_pct": 0.0,
+      "potential_saving_usd": 0,
+      "notes": "Production DB — cannot reduce"
+    },
+    {
+      "month": "2025-03",
+      "service": "RDS — db.t3.medium",
+      "category": "Database",
+      "team": "Reporting",
+      "cost_usd": 190,
+      "usage_hours": 744.0,
+      "cost_per_hour": 0.255,
+      "is_optimizable": "Yes",
+      "waste_pct": 40.0,
+      "potential_saving_usd": 76,
+      "notes": "Dev DB — schedule shutdown weekends"
+    },
+    {
+      "month": "2025-03",
+      "service": "S3 — Standard",
+      "category": "Storage",
+      "team": "Data Lake",
+      "cost_usd": 468,
+      "usage_hours": null,
+      "cost_per_hour": null,
+      "is_optimizable": "Yes",
+      "waste_pct": 30.0,
+      "potential_saving_usd": 140,
+      "notes": "Lifecycle policy saves ~$140/mo"
+    },
+    {
+      "month": "2025-03",
+      "service": "S3 — Intelligent",
+      "category": "Storage",
+      "team": "Compliance",
+      "cost_usd": 192,
+      "usage_hours": null,
+      "cost_per_hour": null,
+      "is_optimizable": "No",
+      "waste_pct": 0.0,
+      "potential_saving_usd": 0,
+      "notes": "Regulatory data — cannot move"
+    },
+    {
+      "month": "2025-03",
+      "service": "Lambda",
+      "category": "Compute",
+      "team": "Automation",
+      "cost_usd": 102,
+      "usage_hours": null,
+      "cost_per_hour": null,
+      "is_optimizable": "No",
+      "waste_pct": 0.0,
+      "potential_saving_usd": 0,
+      "notes": "Pay-per-use — already optimized"
+    },
+    {
+      "month": "2025-03",
+      "service": "CloudWatch",
+      "category": "Monitoring",
+      "team": "DevOps",
+      "cost_usd": 140,
+      "usage_hours": null,
+      "cost_per_hour": null,
+      "is_optimizable": "Yes",
+      "waste_pct": 50.0,
+      "potential_saving_usd": 70,
+      "notes": "Switch to 30-day retention policy"
+    },
+    {
+      "month": "2025-03",
+      "service": "Data Transfer",
+      "category": "Network",
+      "team": "All Teams",
+      "cost_usd": 325,
+      "usage_hours": null,
+      "cost_per_hour": null,
+      "is_optimizable": "Yes",
+      "waste_pct": 20.0,
+      "potential_saving_usd": 65,
+      "notes": "VPC endpoints would reduce cost"
+    },
+    {
+      "month": "2025-03",
+      "service": "EKS Cluster",
+      "category": "Compute",
+      "team": "Platform",
+      "cost_usd": 760,
+      "usage_hours": 744.0,
+      "cost_per_hour": 1.022,
+      "is_optimizable": "Yes",
+      "waste_pct": 30.0,
+      "potential_saving_usd": 228,
+      "notes": "Spot nodes for non-critical workloads"
+    }
+  ]
+}

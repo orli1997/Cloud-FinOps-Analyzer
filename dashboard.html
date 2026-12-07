@@ -9,10 +9,13 @@
 <style>
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
 :root{
+  color-scheme:dark;
   --bg:#0d0f14;--bg2:#13161d;--bg3:#1a1e28;
   --border:rgba(255,255,255,0.07);--border2:rgba(255,255,255,0.12);
-  --text:#e8eaf0;--text2:#f3f6ff;--text3:#eff0f4;
-  --accent:#4ade80;--warn:#fb923c;--danger:#f87171;--blue:#60a5fa;--purple:#a78bfa;
+  --text:#e8eaf0;--text2:#c9cede;--text3:#8890a4;
+  --accent:#4ade80;--warn:#fb923c;--danger:#f87171;--blue:#60a5fa;
+  /* chart series (validated for CVD on the --bg2 surface) */
+  --series-spend:#338ced;--series-savings:#e76624;
   --mono:'IBM Plex Mono',monospace;--sans:'DM Sans',sans-serif;
 }
 body{background:var(--bg);color:var(--text);font-family:var(--sans);font-size:14px;line-height:1.5;min-height:100vh}
@@ -23,63 +26,69 @@ body{background:var(--bg);color:var(--text);font-family:var(--sans);font-size:14
 .logo-name{font-size:15px;font-weight:600}
 .logo-sub{font-size:11px;color:var(--text3);margin-top:2px}
 .nav{flex:1;padding:0 12px;overflow-y:auto}
-.nav-section-label{font-family:var(--mono);font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:.1em;padding:4px 12px;margin-top:4px;margin-bottom:2px}
-.nav-section-label.collapsible{cursor:pointer;display:flex;align-items:center;justify-content:space-between;user-select:none}
-.nav-section-label.collapsible:hover{color:var(--text2)}
-.nav-collapse-arrow{font-style:normal;transition:transform .2s;display:inline-block}
-.nav-group{overflow:hidden;transition:max-height .25s ease}
-.nav-item{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:6px;cursor:pointer;color:var(--text2);font-size:13px;transition:all .15s;margin-bottom:2px}
+.nav-section-label{font-family:var(--mono);font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:.1em;padding:4px 12px;margin:4px 0 2px}
+.nav-item{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:6px;cursor:pointer;color:var(--text2);font-size:13px;transition:all .15s;margin-bottom:2px;background:none;border:none;width:100%;text-align:left;font-family:inherit}
 .nav-item:hover{background:var(--bg3);color:var(--text)}
 .nav-item.active{background:rgba(74,222,128,.1);color:var(--accent);font-weight:500}
 .nav-icon{width:16px;height:16px;flex-shrink:0}
 .sidebar-footer{padding:16px 20px;border-top:1px solid var(--border);font-size:11px;color:var(--text3);font-family:var(--mono)}
-.main{flex:1;overflow-x:hidden}
+.main{flex:1;min-width:0}
 .topbar{background:var(--bg2);border-bottom:1px solid var(--border);padding:16px 32px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:10}
 .topbar-title{font-size:15px;font-weight:500}
-.topbar-meta{font-family:var(--mono);font-size:11px;color:var(--text3);display:flex;gap:20px;align-items:center}
-.badge{background:rgba(74,222,128,.12);color:var(--accent);padding:3px 10px;border-radius:20px;font-size:11px;font-weight:500;border:1px solid rgba(74,222,128,.25)}
+.topbar-meta{font-family:var(--mono);font-size:11px;color:var(--text3);display:flex;gap:14px;align-items:center}
+.badge{padding:3px 10px;border-radius:20px;font-size:11px;font-weight:500;border:1px solid var(--border2);color:var(--text3)}
+.badge.live{background:rgba(74,222,128,.12);color:var(--accent);border-color:rgba(74,222,128,.25)}
+.badge.err{background:rgba(248,113,113,.1);color:var(--danger);border-color:rgba(248,113,113,.25)}
 .content{padding:28px 32px}
 .page{display:none}
 .page.active{display:block}
+.banner{background:rgba(248,113,113,.08);border:1px solid rgba(248,113,113,.25);color:var(--text);border-radius:10px;padding:14px 18px;margin-bottom:20px;font-size:13px;display:none}
+.banner code{font-family:var(--mono);font-size:12px;background:var(--bg3);padding:1px 6px;border-radius:4px}
 .kpi-strip{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:24px}
 .kpi{background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:18px 20px;position:relative;overflow:hidden}
 .kpi::before{content:'';position:absolute;top:0;left:0;right:0;height:2px}
-.kpi.green::before{background:var(--accent)}
-.kpi.orange::before{background:var(--warn)}
-.kpi.red::before{background:var(--danger)}
-.kpi.blue::before{background:var(--blue)}
+.kpi.green::before{background:var(--accent)}.kpi.orange::before{background:var(--warn)}.kpi.red::before{background:var(--danger)}.kpi.blue::before{background:var(--blue)}
 .kpi-label{font-size:11px;color:var(--text3);text-transform:uppercase;letter-spacing:.06em;margin-bottom:8px;font-family:var(--mono)}
-.kpi-val{font-size:26px;font-weight:600;line-height:1;margin-bottom:6px}
-.kpi-val.green{color:var(--accent)}.kpi-val.orange{color:var(--warn)}.kpi-val.red{color:var(--danger)}.kpi-val.blue{color:var(--blue)}
-.kpi-sub{font-size:11px;color:var(--text3)}
-.trend-filter{background:var(--bg3);border:1px solid var(--border2);color:var(--text2);font-family:var(--mono);font-size:11px;padding:5px 12px;border-radius:5px;cursor:pointer;transition:all .15s}
-.trend-filter:hover{color:var(--text);border-color:var(--text3)}
-.trend-filter.active{background:rgba(74,222,128,.12);color:var(--accent);border-color:rgba(74,222,128,.35)}
+.kpi-val{font-size:26px;font-weight:600;line-height:1.1;margin-bottom:6px;color:var(--text)}
+.kpi-val small{font-size:13px;font-weight:400;color:var(--text3)}
+.kpi-sub{font-size:11.5px;color:var(--text3)}
 .card{background:var(--bg2);border:1px solid var(--border);border-radius:10px;overflow:hidden}
-.card-header{padding:16px 20px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between}
+.card-header{padding:16px 20px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
 .card-title{font-size:13px;font-weight:500}
 .card-sub{font-size:11px;color:var(--text3);margin-top:2px}
 .card-body{padding:20px}
+.card-body.flush{padding:0 6px 6px;overflow-x:auto}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px}
 .mb{margin-bottom:14px}
+.legend{display:flex;gap:14px;font-size:11px;color:var(--text2);font-family:var(--mono)}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:-1px}
 .tbl{width:100%;border-collapse:collapse;font-size:12.5px}
-.tbl th{text-align:left;padding:10px 14px;font-size:10.5px;text-transform:uppercase;letter-spacing:.06em;color:var(--text3);font-family:var(--mono);font-weight:400;border-bottom:1px solid var(--border)}
+.tbl th{text-align:left;padding:10px 14px;font-size:10.5px;text-transform:uppercase;letter-spacing:.06em;color:var(--text3);font-family:var(--mono);font-weight:400;border-bottom:1px solid var(--border);white-space:nowrap}
 .tbl td{padding:10px 14px;border-bottom:1px solid var(--border);color:var(--text2)}
-.tbl tr:last-child td{border-bottom:none}
-.tbl tr:hover td{background:var(--bg3);color:var(--text)}
-.mono{font-family:var(--mono)}
-.pill{display:inline-block;padding:2px 8px;border-radius:4px;font-size:10.5px;font-weight:500;font-family:var(--mono)}
+.tbl th.num,.tbl td.num{text-align:right;font-family:var(--mono);white-space:nowrap}
+.tbl tbody tr:hover td{background:var(--bg3);color:var(--text)}
+.tbl tfoot td{border-top:1px solid var(--border2);border-bottom:none;color:var(--text);font-weight:500}
+.note{color:var(--text3);font-size:11.5px}
+.share{display:inline-block;height:6px;border-radius:3px;background:var(--series-savings);vertical-align:middle;margin-right:8px;min-width:2px}
+.pill{display:inline-block;padding:2px 8px;border-radius:4px;font-size:10.5px;font-weight:500;font-family:var(--mono);white-space:nowrap}
 .pill-green{background:rgba(74,222,128,.1);color:var(--accent);border:1px solid rgba(74,222,128,.2)}
 .pill-orange{background:rgba(251,146,60,.1);color:var(--warn);border:1px solid rgba(251,146,60,.2)}
 .pill-red{background:rgba(248,113,113,.1);color:var(--danger);border:1px solid rgba(248,113,113,.2)}
-.pill-blue{background:rgba(96,165,250,.1);color:var(--blue);border:1px solid rgba(96,165,250,.2)}
 .pill-gray{background:rgba(255,255,255,.05);color:var(--text3);border:1px solid var(--border)}
-canvas{display:block}
+.filters{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:16px}
+.filters label{font-size:11px;color:var(--text3);font-family:var(--mono)}
+select,.seg button{background:var(--bg3);border:1px solid var(--border2);color:var(--text2);font-family:var(--mono);font-size:11.5px;padding:6px 10px;border-radius:6px;cursor:pointer}
+.seg{display:inline-flex;gap:6px}
+.seg button.active{background:rgba(74,222,128,.12);color:var(--accent);border-color:rgba(74,222,128,.35)}
+.empty{padding:28px;text-align:center;color:var(--text3);font-size:12.5px}
+.chart-box{position:relative;height:240px}
 @keyframes fadeUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
 .page.active .kpi,.page.active .card{animation:fadeUp .22s ease both}
-.page.active .kpi:nth-child(2){animation-delay:.05s}
-.page.active .kpi:nth-child(3){animation-delay:.1s}
-.page.active .kpi:nth-child(4){animation-delay:.15s}
+.tbl td.nw{white-space:nowrap}
+.tbl td.rec{min-width:220px}
+@media (max-width:1100px){.kpi-strip{grid-template-columns:repeat(2,1fr)}.grid2{grid-template-columns:1fr}.hide-sm{display:none}}
+@media (max-width:760px){.sidebar{display:none}.content{padding:18px}.topbar{padding:14px 18px}}
+@media (prefers-reduced-motion:reduce){.page.active .kpi,.page.active .card{animation:none}}
 </style>
 </head>
 <body>
@@ -91,290 +100,375 @@ canvas{display:block}
     <div class="logo-sub">Cloud Cost Management</div>
   </div>
   <nav class="nav">
-    <div class="nav-section-label collapsible" id="nav-label-cloud" onclick="toggleNavGroup('cloud')">
-      Cloud (AWS) <span class="nav-collapse-arrow" id="nav-arrow-cloud" style="transform:rotate(90deg)">▶</span>
-    </div>
-    <div class="nav-group" id="nav-group-cloud" style="max-height:400px">
-      <div class="nav-item active" onclick="showPage('cloud')">
-        <svg class="nav-icon" fill="none" viewBox="0 0 16 16" stroke="currentColor" stroke-width="1.5"><path d="M12 11a3 3 0 1 0-1.5-5.6A4 4 0 1 0 5 11"/><path d="M5 11h7"/></svg>
-        Cloud Overview
-      </div>
-      <div class="nav-item" onclick="showPage('cloud-services')">
-        <svg class="nav-icon" fill="none" viewBox="0 0 16 16" stroke="currentColor" stroke-width="1.5"><rect x="1" y="3" width="14" height="2" rx="1"/><rect x="1" y="7" width="10" height="2" rx="1"/><rect x="1" y="11" width="7" height="2" rx="1"/></svg>
-        Cost by Service
-      </div>
-      <div class="nav-item" onclick="showPage('trends')">
-        <svg class="nav-icon" fill="none" viewBox="0 0 16 16" stroke="currentColor" stroke-width="1.5"><polyline points="1,13 5,8 9,10 15,3"/><polyline points="11,3 15,3 15,7"/></svg>
-        Trends
-      </div>
-    </div>
+    <div class="nav-section-label">Cloud (AWS)</div>
+    <button class="nav-item active" data-page="cloud">
+      <svg class="nav-icon" fill="none" viewBox="0 0 16 16" stroke="currentColor" stroke-width="1.5"><path d="M12 11a3 3 0 1 0-1.5-5.6A4 4 0 1 0 5 11"/><path d="M5 11h7"/></svg>
+      Overview
+    </button>
+    <button class="nav-item" data-page="cloud-services">
+      <svg class="nav-icon" fill="none" viewBox="0 0 16 16" stroke="currentColor" stroke-width="1.5"><rect x="1" y="3" width="14" height="2" rx="1"/><rect x="1" y="7" width="10" height="2" rx="1"/><rect x="1" y="11" width="7" height="2" rx="1"/></svg>
+      Cost by Service
+    </button>
+    <button class="nav-item" data-page="trends">
+      <svg class="nav-icon" fill="none" viewBox="0 0 16 16" stroke="currentColor" stroke-width="1.5"><polyline points="1,13 5,8 9,10 15,3"/><polyline points="11,3 15,3 15,7"/></svg>
+      Trends
+    </button>
   </nav>
-  <div class="sidebar-footer">Q1 2025 · AWS<br/>Synthetic data<br/><span id="sidebar-generated" style="color:var(--text3)"></span></div>
+  <div class="sidebar-footer"><span id="sidebar-period">—</span> · AWS<br/>Synthetic data<br/><span id="sidebar-generated"></span></div>
 </aside>
 
 <main class="main">
   <div class="topbar">
-    <div class="topbar-title" id="page-title">Cloud Costs</div>
-    <div class="topbar-meta">
-      <span class="badge">Live Demo</span>
-    </div>
+    <div class="topbar-title" id="page-title">Overview</div>
+    <div class="topbar-meta"><span id="source-label"></span><span class="badge" id="status-badge">Loading…</span></div>
   </div>
 
   <div class="content">
+    <div class="banner" id="load-error">
+      <strong>Could not load the report.</strong> Start the API with <code>python api.py</code> and open
+      <code>http://localhost:5001/</code>, or serve this folder (e.g. VS Code Live Server) after running <code>python watch.py --once</code>.
+    </div>
 
-    <!-- CLOUD OVERVIEW -->
+    <!-- OVERVIEW -->
     <section class="page active" id="page-cloud">
       <div class="kpi-strip">
-        <div class="kpi blue"><div class="kpi-label">Total Spend (USD)</div><div class="kpi-val blue" id="kpi-c-total-spend">—</div><div class="kpi-sub">Q1 2025 · all services</div></div>
-        <div class="kpi green"><div class="kpi-label">Potential Savings</div><div class="kpi-val green" id="kpi-c-savings">—</div><div class="kpi-sub">if optimizations applied</div></div>
-        <div class="kpi orange"><div class="kpi-label">Avg Waste %</div><div class="kpi-val orange" id="kpi-c-waste">—</div><div class="kpi-sub">across all services</div></div>
-        <div class="kpi red"><div class="kpi-label">Most Expensive Service</div><div class="kpi-val red" id="kpi-c-top-service" style="font-size:14px;line-height:1.3;padding-top:4px">—</div><div class="kpi-sub">highest single service cost</div></div>
+        <div class="kpi blue"><div class="kpi-label">Avg Monthly Spend</div><div class="kpi-val" id="kpi-spend">—</div><div class="kpi-sub" id="kpi-spend-sub">—</div></div>
+        <div class="kpi green"><div class="kpi-label">Savings Potential</div><div class="kpi-val" id="kpi-savings">—</div><div class="kpi-sub" id="kpi-savings-sub">—</div></div>
+        <div class="kpi orange"><div class="kpi-label">Waste</div><div class="kpi-val" id="kpi-waste">—</div><div class="kpi-sub">potential savings ÷ spend</div></div>
+        <div class="kpi red"><div class="kpi-label">Most Expensive Service</div><div class="kpi-val" id="kpi-top" style="font-size:17px">—</div><div class="kpi-sub" id="kpi-top-sub">—</div></div>
       </div>
-      <div class="card mb">
-        <div class="card-header"><div><div class="card-title">Cost by Category (USD)</div><div class="card-sub">Total spend broken down by service category</div></div></div>
-        <div class="card-body" style="height:220px"><canvas id="chart-cloud-category"></canvas></div>
+
+      <div class="grid2">
+        <div class="card">
+          <div class="card-header"><div><div class="card-title">Spend by Category</div><div class="card-sub" id="cat-sub">Whole period</div></div>
+            <div class="legend"><span><i style="background:var(--series-spend)"></i>Needed spend</span><span><i style="background:var(--series-savings)"></i>Savings potential</span></div></div>
+          <div class="card-body"><div class="chart-box"><canvas id="chart-category" role="img" aria-label="Spend by category, split into needed spend and savings potential"></canvas></div></div>
+        </div>
+        <div class="card">
+          <div class="card-header"><div><div class="card-title">Spend by Month</div><div class="card-sub">Each bar = total monthly spend</div></div>
+            <div class="legend"><span><i style="background:var(--series-spend)"></i>Needed spend</span><span><i style="background:var(--series-savings)"></i>Savings potential</span></div></div>
+          <div class="card-body"><div class="chart-box"><canvas id="chart-monthly" role="img" aria-label="Monthly spend, split into needed spend and savings potential"></canvas></div></div>
+        </div>
       </div>
+
       <div class="card">
-        <div class="card-header"><div><div class="card-title">Service Breakdown</div><div class="card-sub">All cloud services · Q1 2025</div></div></div>
-        <div class="card-body">
-          <table class="tbl"><thead><tr><th>Service</th><th>Category</th><th>Team</th><th>Monthly Cost ($)</th><th>Waste %</th><th>Optimizable</th><th>Notes</th></tr></thead>
-          <tbody id="cloud-service-rows"></tbody></table>
+        <div class="card-header"><div><div class="card-title">Savings Opportunities</div><div class="card-sub">Ranked by average monthly saving — the action list</div></div></div>
+        <div class="card-body flush">
+          <table class="tbl"><thead><tr><th>#</th><th>Service</th><th>Team</th><th class="num">Waste</th><th class="num">Saving / mo</th><th class="num">Saving / yr</th><th class="hide-sm">Share</th><th>Recommendation</th></tr></thead>
+          <tbody id="opp-rows"></tbody><tfoot id="opp-foot"></tfoot></table>
         </div>
       </div>
     </section>
 
     <!-- COST BY SERVICE -->
     <section class="page" id="page-cloud-services">
-      <div class="card">
-        <div class="card-header"><div><div class="card-title">Cost by Service — All Cloud Resources</div><div class="card-sub">Full breakdown · Q1 2025</div></div></div>
-        <div class="card-body">
-          <table class="tbl"><thead><tr><th>Service</th><th>Category</th><th>Team</th><th>Monthly Cost ($)</th><th>Waste %</th><th>Optimizable</th><th>Notes</th></tr></thead>
-          <tbody id="cloud-services-detail-rows"></tbody></table>
+      <div class="filters">
+        <label for="f-month">Month</label><select id="f-month"></select>
+        <label for="f-team">Team</label><select id="f-team"></select>
+        <span class="note" id="svc-count" style="margin-left:auto"></span>
+      </div>
+      <div class="card mb">
+        <div class="card-header"><div><div class="card-title">Cost by Service</div><div class="card-sub" id="svc-sub">—</div></div></div>
+        <div class="card-body flush">
+          <table class="tbl"><thead><tr><th>Service</th><th>Category</th><th>Team</th><th class="num">Cost</th><th class="num">Potential saving</th><th class="num">Waste</th><th>Optimizable</th><th>Notes</th></tr></thead>
+          <tbody id="svc-rows"></tbody><tfoot id="svc-foot"></tfoot></table>
         </div>
+      </div>
+      <div class="card">
+        <div class="card-header"><div><div class="card-title">Spend by Team</div><div class="card-sub">Whole period</div></div>
+          <div class="legend"><span><i style="background:var(--series-spend)"></i>Needed spend</span><span><i style="background:var(--series-savings)"></i>Savings potential</span></div></div>
+        <div class="card-body"><div class="chart-box" style="height:280px"><canvas id="chart-team" role="img" aria-label="Spend by team, split into needed spend and savings potential"></canvas></div></div>
       </div>
     </section>
 
     <!-- TRENDS -->
     <section class="page" id="page-trends">
-      <div style="display:flex;gap:8px;margin-bottom:20px;flex-wrap:wrap">
-        <span style="font-size:12px;color:var(--text3);align-self:center;font-family:var(--mono);margin-right:4px">Filter:</span>
-        <button class="trend-filter active" data-period="daily"     onclick="setTrendFilter(this,'daily')">Daily</button>
-        <button class="trend-filter"        data-period="weekly"    onclick="setTrendFilter(this,'weekly')">Weekly</button>
-        <button class="trend-filter"        data-period="monthly"   onclick="setTrendFilter(this,'monthly')">Monthly</button>
-        <button class="trend-filter"        data-period="quarterly" onclick="setTrendFilter(this,'quarterly')">Quarterly</button>
-        <button class="trend-filter"        data-period="yearly"    onclick="setTrendFilter(this,'yearly')">Yearly</button>
-        <span id="trends-status" style="margin-left:auto;font-size:11px;color:var(--text3);align-self:center;font-family:var(--mono)"></span>
-      </div>
-      <div class="kpi-strip" style="grid-template-columns:repeat(2,1fr)">
-        <div class="kpi blue"><div class="kpi-label">Latest Cloud Spend</div><div class="kpi-val blue" id="tkpi-spend">—</div><div class="kpi-sub" id="tkpi-spend-change">—</div></div>
-        <div class="kpi green"><div class="kpi-label">vs Previous Period</div><div class="kpi-val green" id="tkpi-spend-delta">—</div><div class="kpi-sub">change in cloud spend</div></div>
+      <div class="kpi-strip" style="grid-template-columns:repeat(3,1fr)">
+        <div class="kpi blue"><div class="kpi-label">Latest Month Spend</div><div class="kpi-val" id="t-latest">—</div><div class="kpi-sub" id="t-latest-sub">—</div></div>
+        <div class="kpi green"><div class="kpi-label">vs Previous Month</div><div class="kpi-val" id="t-delta">—</div><div class="kpi-sub" id="t-delta-sub">change in spend</div></div>
+        <div class="kpi orange"><div class="kpi-label">Latest Month Waste</div><div class="kpi-val" id="t-waste">—</div><div class="kpi-sub" id="t-waste-sub">—</div></div>
       </div>
       <div class="card mb">
-        <div class="card-header"><div><div class="card-title">Cloud Spend Over Time (USD)</div></div></div>
-        <div class="card-body" style="height:260px"><canvas id="chart-trend-spend"></canvas></div>
+        <div class="card-header"><div><div class="card-title">Monthly Spend and Savings Potential</div><div class="card-sub">From the cost workbook</div></div>
+          <div class="legend"><span><i style="background:var(--series-spend)"></i>Total spend</span><span><i style="background:var(--series-savings)"></i>Savings potential</span></div></div>
+        <div class="card-body"><div class="chart-box" style="height:260px"><canvas id="chart-trend" role="img" aria-label="Monthly total spend and savings potential"></canvas></div></div>
       </div>
       <div class="card">
-        <div class="card-header"><div><div class="card-title">Historical Snapshots</div><div class="card-sub">All recorded analysis runs</div></div></div>
-        <div class="card-body">
-          <table class="tbl"><thead><tr><th>Date</th><th>Cloud Spend ($)</th></tr></thead>
-          <tbody id="trends-history-rows"></tbody></table>
+        <div class="card-header">
+          <div><div class="card-title">Analysis Snapshots</div><div class="card-sub">One row per day, stored in SQL Server by watch.py</div></div>
+          <div class="seg" id="snap-filter">
+            <button data-days="0" class="active">All</button><button data-days="30">30d</button><button data-days="90">90d</button><button data-days="365">1y</button>
+          </div>
+        </div>
+        <div class="card-body flush">
+          <div class="empty" id="snap-empty">Loading snapshots…</div>
+          <table class="tbl" id="snap-table" style="display:none"><thead><tr><th>Date</th><th class="num">Period spend</th><th class="num">Period savings</th><th class="num">Waste</th><th>Top service</th></tr></thead>
+          <tbody id="snap-rows"></tbody></table>
         </div>
       </div>
     </section>
-
   </div>
 </main>
 </div>
 
 <script>
-if(typeof Chart!=='undefined'){
-  Chart.defaults.color='#8890a4';
-  Chart.defaults.borderColor='rgba(255,255,255,0.06)';
-  Chart.defaults.font.family="'IBM Plex Mono',monospace";
-  Chart.defaults.font.size=11;
-}
+// ── CONFIG ───────────────────────────────────────────────────────────────
+// Served by api.py (port 5001) → same origin. Opened any other way → call the API on localhost.
+const API_BASE = location.port === '5001' ? '' : 'http://localhost:5001';
+const REPORT_URLS = ['data/report.json', API_BASE + '/api/report'];
+const REFRESH_MS = 30000;
 
-const PAGES=['cloud','cloud-services','trends'];
-const TITLES={cloud:'Cloud Costs','cloud-services':'Cost by Service',trends:'Trends'};
-let currentPage='cloud';
-let chartInstances={};
-
-function showPage(name){
-  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
-  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
-  document.getElementById('page-'+name).classList.add('active');
-  document.querySelectorAll('.nav-item')[PAGES.indexOf(name)].classList.add('active');
-  document.getElementById('page-title').textContent=TITLES[name];
-  currentPage=name;
-  if(name==='trends')loadTrends();
-}
-
-function toggleNavGroup(id){
-  const group=document.getElementById('nav-group-'+id);
-  const arrow=document.getElementById('nav-arrow-'+id);
-  const open=group.style.maxHeight!=='0px'&&group.style.maxHeight!=='0';
-  group.style.maxHeight=open?'0':'400px';
-  arrow.style.transform=open?'':'rotate(90deg)';
-}
-
-function destroyChart(id){
-  if(chartInstances[id]){chartInstances[id].destroy();delete chartInstances[id];}
-}
-
-function updateKPIs(data){
-  document.getElementById('kpi-c-total-spend').textContent='$'+Number(data.total_spend_usd).toLocaleString();
-  document.getElementById('kpi-c-savings').textContent='$'+Number(data.potential_savings_usd).toLocaleString();
-  document.getElementById('kpi-c-waste').textContent=data.avg_waste_pct+'%';
-  document.getElementById('kpi-c-top-service').textContent=data.most_expensive_svc;
-
-  const el=document.getElementById('sidebar-generated');
-  if(el)el.textContent='Updated '+new Date(data.generated_at).toLocaleTimeString();
-}
-
-function populateTables(data){
-  const cloudServiceRow=(r)=>{
-    const waste=Number(r.waste_pct||0);
-    const wC=waste>40?'pill-red':waste>15?'pill-orange':'pill-green';
-    const optC=r.is_optimizable==='Yes'?'pill-orange':'pill-green';
-    return `<tr><td>${r.service}</td><td><span class="pill pill-gray">${r.category}</span></td><td>${r.team}</td><td class="mono">$${Number(r.cost_usd).toLocaleString()}</td><td><span class="pill ${wC}">${waste}%</span></td><td><span class="pill ${optC}">${r.is_optimizable}</span></td><td style="color:var(--text3);font-size:11px">${r.notes||''}</td></tr>`;
-  };
-  const ct=document.getElementById('cloud-service-rows');
-  const ctd=document.getElementById('cloud-services-detail-rows');
-  ct.innerHTML='';
-  ctd.innerHTML='';
-  if(data.services){
-    data.services.forEach(r=>{
-      const row=cloudServiceRow(r);
-      ct.innerHTML+=row;
-      ctd.innerHTML+=row;
-    });
-  }
-}
-
-function renderCharts(data){
-  if(data.cost_by_category){
-    const cats=Object.entries(data.cost_by_category).sort((a,b)=>b[1]-a[1]);
-    destroyChart('chart-cloud-category');
-    chartInstances['chart-cloud-category']=new Chart(document.getElementById('chart-cloud-category'),{
-      type:'bar',
-      data:{
-        labels:cats.map(e=>e[0]),
-        datasets:[{label:'Cost (USD)',data:cats.map(e=>e[1]),
-          backgroundColor:['rgba(96,165,250,.75)','rgba(167,139,250,.75)','rgba(74,222,128,.75)','rgba(251,146,60,.75)','rgba(248,113,113,.75)'],
-          borderRadius:4,borderSkipped:false}]
-      },
-      options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,
-        plugins:{legend:{display:false}},
-        scales:{x:{grid:{color:'rgba(255,255,255,.05)'},ticks:{callback:v=>'$'+v.toLocaleString()}},y:{grid:{display:false}}}}
-    });
-  }
-}
-
-// ── STATIC DATA ───────────────────────────────────────────────────────────
-const DATA={
-  total_spend_usd:14555,
-  potential_savings_usd:4182,
-  avg_waste_pct:26.5,
-  most_expensive_svc:'EC2 — r6i.2xlarge',
-  cost_by_category:{Compute:8880,Database:2310,Storage:1890,Network:930,Monitoring:420},
-  generated_at:'2026-06-08T00:00:00.000Z',
-  services:[
-    {service:'EC2 — r6i.2xlarge',category:'Compute',team:'Trading Systems',cost_usd:1840,waste_pct:35,is_optimizable:'Yes',notes:'Reserved instance would save 35%'},
-    {service:'EC2 — t3.medium',category:'Compute',team:'Analytics',cost_usd:310,waste_pct:62,is_optimizable:'Yes',notes:'Rightsizing recommendation: t3.small'},
-    {service:'EKS Cluster',category:'Compute',team:'Platform',cost_usd:760,waste_pct:30,is_optimizable:'Yes',notes:'Spot nodes for non-critical workloads'},
-    {service:'Lambda',category:'Compute',team:'Automation',cost_usd:102,waste_pct:0,is_optimizable:'No',notes:'Pay-per-use — already optimized'},
-    {service:'RDS — db.r6g.large',category:'Database',team:'Risk Management',cost_usd:580,waste_pct:0,is_optimizable:'No',notes:'Production DB — cannot reduce'},
-    {service:'RDS — db.t3.medium',category:'Database',team:'Reporting',cost_usd:190,waste_pct:40,is_optimizable:'Yes',notes:'Dev DB — schedule shutdown weekends'},
-    {service:'S3 — Standard',category:'Storage',team:'Data Lake',cost_usd:468,waste_pct:30,is_optimizable:'Yes',notes:'Lifecycle policy saves ~$140/mo'},
-    {service:'S3 — Intelligent',category:'Storage',team:'Compliance',cost_usd:192,waste_pct:0,is_optimizable:'No',notes:'Regulatory data — cannot move'},
-    {service:'Data Transfer',category:'Network',team:'All Teams',cost_usd:325,waste_pct:20,is_optimizable:'Yes',notes:'VPC endpoints would reduce cost'},
-    {service:'CloudWatch',category:'Monitoring',team:'DevOps',cost_usd:140,waste_pct:50,is_optimizable:'Yes',notes:'Switch to 30-day retention policy'}
-  ]
+const css = getComputedStyle(document.documentElement);
+const C = {
+  spend: css.getPropertyValue('--series-spend').trim(),
+  savings: css.getPropertyValue('--series-savings').trim(),
+  surface: css.getPropertyValue('--bg2').trim(),
+  grid: 'rgba(255,255,255,.05)',
 };
-
-const TREND_HISTORY=[
-  {snapshot_date:'2025-03-31',cloud_spend_usd:4907},
-  {snapshot_date:'2025-02-28',cloud_spend_usd:4813},
-  {snapshot_date:'2025-01-31',cloud_spend_usd:4835}
-];
-// ── END STATIC DATA ────────────────────────────────────────────────────────
-
-// ── TRENDS ────────────────────────────────────────────────────────────────
-let allHistory=[];
-let activePeriod='daily';
-
-function setTrendFilter(btn,period){
-  document.querySelectorAll('.trend-filter').forEach(b=>b.classList.remove('active'));
-  btn.classList.add('active');
-  activePeriod=period;
-  renderTrends();
+if (typeof Chart !== 'undefined') {
+  Chart.defaults.color = '#8890a4';
+  Chart.defaults.borderColor = 'rgba(255,255,255,0.06)';
+  Chart.defaults.font.family = "'IBM Plex Mono',monospace";
+  Chart.defaults.font.size = 11;
 }
 
-function filterHistory(rows,period){
-  if(!rows.length)return rows;
-  const now=new Date(rows[0].snapshot_date);
-  const cutoffs={daily:1,weekly:7,monthly:30,quarterly:90,yearly:365};
-  const days=cutoffs[period]||9999;
-  const cutoff=new Date(now);cutoff.setDate(cutoff.getDate()-days);
-  return rows.filter(r=>new Date(r.snapshot_date)>=cutoff);
+// ── HELPERS ──────────────────────────────────────────────────────────────
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const usd = (v, d = 0) => v == null || isNaN(v) ? '—' : '$' + Number(v).toLocaleString('en-US', {minimumFractionDigits: d, maximumFractionDigits: d});
+const pct = v => v == null || isNaN(v) ? '—' : Number(v).toFixed(1).replace(/\.0$/, '') + '%';
+const monthLabel = m => { const [y, mo] = String(m).split('-'); return new Date(+y, +mo - 1, 1).toLocaleDateString('en-US', {month: 'short', year: 'numeric'}); };
+const wastePill = w => `<span class="pill ${w > 40 ? 'pill-red' : w > 15 ? 'pill-orange' : 'pill-green'}">${pct(w)}</span>`;
+const charts = {};
+
+function drawChart(id, config) {
+  if (typeof Chart === 'undefined') return;
+  charts[id]?.destroy();
+  charts[id] = new Chart($(id), config);
 }
 
-function fmtDate(iso){return iso?new Date(iso).toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'2-digit'}):'—';}
+// Stacked bars: needed spend + savings potential = total spend. One axis, 2px surface gap between segments.
+function stackedSpendChart(id, labels, cost, savings, horizontal) {
+  const needed = cost.map((c, i) => Math.max(c - savings[i], 0));
+  const ds = (label, data, color) => ({label, data, backgroundColor: color, borderColor: C.surface, borderWidth: 2, borderRadius: 4, borderSkipped: false, maxBarThickness: 34});
+  const money = {ticks: {callback: v => usd(v)}, grid: {color: C.grid}, stacked: true, beginAtZero: true};
+  const cat = {grid: {display: false}, stacked: true, ticks: {padding: 6}};
+  drawChart(id, {
+    type: 'bar',
+    data: {labels, datasets: [ds('Needed spend', needed, C.spend), ds('Savings potential', savings, C.savings)]},
+    options: {
+      indexAxis: horizontal ? 'y' : 'x', responsive: true, maintainAspectRatio: false, layout: {padding: {left: 4}},
+      interaction: {mode: 'index', intersect: false},
+      plugins: {legend: {display: false}, tooltip: {callbacks: {
+        label: ctx => `${ctx.dataset.label}: ${usd(ctx.raw)}`,
+        footer: items => { const i = items[0].dataIndex; return `Total: ${usd(cost[i])} · waste ${pct(cost[i] ? savings[i] / cost[i] * 100 : 0)}`; },
+      }}},
+      scales: horizontal ? {x: money, y: cat} : {x: cat, y: money},
+    },
+  });
+}
 
-function renderTrends(){
-  const rows=filterHistory(allHistory,activePeriod);
-  const statusEl=document.getElementById('trends-status');
-  statusEl.textContent=rows.length+' snapshot'+(rows.length!==1?'s':'');
+// ── STATE ────────────────────────────────────────────────────────────────
+let REPORT = null;
+let SNAPSHOTS = null;
+let snapDays = 0;
 
-  const latest=rows[0]||{};
-  const prev=rows[1]||null;
-  const latestSpend=latest.cloud_spend_usd!=null?Number(latest.cloud_spend_usd):null;
-  const prevSpend=prev&&prev.cloud_spend_usd!=null?Number(prev.cloud_spend_usd):null;
-
-  document.getElementById('tkpi-spend').textContent=latestSpend!=null?'$'+latestSpend.toLocaleString():'N/A';
-  document.getElementById('tkpi-spend-change').textContent=fmtDate(latest.snapshot_date);
-
-  if(latestSpend!=null&&prevSpend!=null){
-    const diff=latestSpend-prevSpend;
-    const pct=prevSpend!==0?((diff/prevSpend)*100).toFixed(1):'—';
-    const arrow=diff>=0?'▲':'▼';
-    const col=diff<=0?'var(--accent)':'var(--danger)';
-    document.getElementById('tkpi-spend-delta').innerHTML=`<span style="color:${col};font-size:22px">${arrow} $${Math.abs(diff).toLocaleString()}</span>`;
-  } else {
-    document.getElementById('tkpi-spend-delta').textContent='—';
+async function fetchReport() {
+  for (const url of REPORT_URLS) {
+    try {
+      const res = await fetch(url, {cache: 'no-store'});
+      if (res.ok) return {data: await res.json(), url};
+    } catch (_) { /* try next */ }
   }
+  return null;
+}
 
-  const ordered=[...rows].reverse();
-  const labels=ordered.map(r=>fmtDate(r.snapshot_date));
+// ── OVERVIEW ─────────────────────────────────────────────────────────────
+function renderOverview(r) {
+  const p = r.period;
+  const periodName = p.month_count === 3 && p.start_month.endsWith('-01') ? 'Q1 ' + p.start_month.slice(0, 4)
+                   : `${monthLabel(p.start_month)} – ${monthLabel(p.end_month)}`;
+  $('sidebar-period').textContent = periodName;
+  $('cat-sub').textContent = `${periodName} · ${p.month_count} months`;
 
-  destroyChart('chart-trend-spend');
-  chartInstances['chart-trend-spend']=new Chart(document.getElementById('chart-trend-spend'),{
-    type:'line',
-    data:{labels,datasets:[{label:'Cloud Spend ($)',data:ordered.map(r=>r.cloud_spend_usd),
-      borderColor:'#60a5fa',backgroundColor:'rgba(96,165,250,.08)',fill:true,tension:0.3,pointRadius:3,pointBackgroundColor:'#60a5fa'}]},
-    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},
-      scales:{x:{grid:{display:false},ticks:{maxTicksLimit:8,maxRotation:30}},
-              y:{grid:{color:'rgba(255,255,255,.05)'},ticks:{callback:v=>'$'+v.toLocaleString()}}}}
-  });
+  $('kpi-spend').innerHTML = usd(r.avg_monthly_spend_usd) + ' <small>/ mo</small>';
+  $('kpi-spend-sub').textContent = `${periodName} total ${usd(r.total_spend_usd)} · ${p.month_count} months`;
+  $('kpi-savings').innerHTML = usd(r.avg_monthly_savings_usd) + ' <small>/ mo</small>';
+  $('kpi-savings-sub').textContent = `${usd(r.annual_savings_usd)} per year · ${r.services_optimizable} of ${r.services_tracked} services`;
+  $('kpi-waste').textContent = pct(r.avg_waste_pct);
+  $('kpi-top').textContent = r.most_expensive_svc;
+  $('kpi-top-sub').textContent = `${usd(r.most_expensive_svc_cost_usd)} in period · ${pct(r.most_expensive_svc_cost_usd / r.total_spend_usd * 100)} of spend`;
 
-  const tb=document.getElementById('trends-history-rows');
-  tb.innerHTML='';
-  rows.forEach(r=>{
-    const spend=r.cloud_spend_usd!=null?'$'+Number(r.cloud_spend_usd).toLocaleString():'—';
-    tb.innerHTML+=`<tr><td class="mono">${fmtDate(r.snapshot_date)}</td><td class="mono">${spend}</td></tr>`;
+  const cats = r.category_breakdown;
+  stackedSpendChart('chart-category', cats.map(c => c.category), cats.map(c => c.cost), cats.map(c => c.savings), true);
+  stackedSpendChart('chart-monthly', r.monthly.map(m => monthLabel(m.month)), r.monthly.map(m => m.spend), r.monthly.map(m => m.savings), false);
+
+  const opps = r.savings_opportunities;
+  const max = Math.max(...opps.map(o => o.avg_monthly_saving_usd), 1);
+  const total = opps.reduce((s, o) => s + o.avg_monthly_saving_usd, 0);
+  $('opp-rows').innerHTML = opps.map((o, i) => `<tr>
+      <td class="note">${i + 1}</td><td class="nw">${esc(o.service)}</td><td class="nw">${esc(o.team)}</td>
+      <td class="num">${wastePill(o.waste_pct)}</td>
+      <td class="num">${usd(o.avg_monthly_saving_usd)}</td><td class="num">${usd(o.annual_saving_usd)}</td>
+      <td class="hide-sm nw"><span class="share" style="width:${Math.round(o.avg_monthly_saving_usd / max * 80)}px"></span><span class="note">${pct(o.avg_monthly_saving_usd / total * 100)}</span></td>
+      <td class="note rec">${esc(o.recommendation)}</td></tr>`).join('');
+  $('opp-foot').innerHTML = `<tr><td></td><td colspan="3">Total</td><td class="num">${usd(total)}</td><td class="num">${usd(total * 12)}</td><td class="hide-sm"></td><td></td></tr>`;
+}
+
+// ── COST BY SERVICE ──────────────────────────────────────────────────────
+function initServiceFilters(r) {
+  const months = r.monthly.map(m => m.month);
+  const teams = [...new Set(r.services.map(s => s.team))].sort();
+  const keep = (sel, fallback) => sel.value || fallback;
+  const mSel = $('f-month'), tSel = $('f-team');
+  const prevM = keep(mSel, months[months.length - 1]), prevT = keep(tSel, '');
+  mSel.innerHTML = months.map(m => `<option value="${esc(m)}">${monthLabel(m)}</option>`).join('') + '<option value="avg">Monthly average</option>';
+  tSel.innerHTML = '<option value="">All teams</option>' + teams.map(t => `<option value="${esc(t)}">${esc(t)}</option>`).join('');
+  mSel.value = [...months, 'avg'].includes(prevM) ? prevM : months[months.length - 1];
+  tSel.value = teams.includes(prevT) ? prevT : '';
+}
+
+function renderServices(r) {
+  const month = $('f-month').value, team = $('f-team').value;
+  let rows = r.services.filter(s => !team || s.team === team);
+
+  if (month === 'avg') {
+    const n = r.period.month_count, by = {};
+    rows.forEach(s => {
+      const k = s.service + '|' + s.team;
+      by[k] ??= {...s, cost_usd: 0, potential_saving_usd: 0};
+      by[k].cost_usd += s.cost_usd / n;
+      by[k].potential_saving_usd += s.potential_saving_usd / n;
+      if (s.month === r.period.end_month) by[k].notes = s.notes;
+    });
+    rows = Object.values(by).map(s => ({...s, waste_pct: s.cost_usd ? s.potential_saving_usd / s.cost_usd * 100 : 0}));
+    $('svc-sub').textContent = `Average month across ${r.period.month_count} months`;
+  } else {
+    rows = rows.filter(s => s.month === month);
+    $('svc-sub').textContent = monthLabel(month);
+  }
+  rows.sort((a, b) => b.cost_usd - a.cost_usd);
+
+  const tc = rows.reduce((s, x) => s + x.cost_usd, 0), ts = rows.reduce((s, x) => s + x.potential_saving_usd, 0);
+  $('svc-count').textContent = `${rows.length} service${rows.length !== 1 ? 's' : ''}`;
+  $('svc-rows').innerHTML = rows.length ? rows.map(s => `<tr>
+      <td class="nw">${esc(s.service)}</td><td><span class="pill pill-gray">${esc(s.category)}</span></td><td class="nw">${esc(s.team)}</td>
+      <td class="num">${usd(s.cost_usd)}</td><td class="num">${usd(s.potential_saving_usd)}</td><td class="num">${wastePill(s.waste_pct)}</td>
+      <td><span class="pill ${s.is_optimizable === 'Yes' ? 'pill-orange' : 'pill-gray'}">${esc(s.is_optimizable)}</span></td>
+      <td class="note rec">${esc(s.notes)}</td></tr>`).join('')
+    : '<tr><td colspan="8" class="empty">No services match the filters</td></tr>';
+  $('svc-foot').innerHTML = rows.length ? `<tr><td colspan="3">Total</td><td class="num">${usd(tc)}</td><td class="num">${usd(ts)}</td><td class="num">${pct(tc ? ts / tc * 100 : 0)}</td><td colspan="2"></td></tr>` : '';
+
+  const teams = r.team_breakdown;
+  stackedSpendChart('chart-team', teams.map(t => t.team), teams.map(t => t.cost), teams.map(t => t.savings), true);
+}
+
+// ── TRENDS ───────────────────────────────────────────────────────────────
+function renderTrends(r) {
+  const m = r.monthly, last = m[m.length - 1], prev = m[m.length - 2];
+  $('t-latest').textContent = usd(last.spend);
+  $('t-latest-sub').textContent = monthLabel(last.month);
+  if (prev) {
+    const diff = last.spend - prev.spend;
+    $('t-delta').innerHTML = `<span style="color:${diff <= 0 ? 'var(--accent)' : 'var(--danger)'}">${diff > 0 ? '▲' : diff < 0 ? '▼' : '■'} ${usd(Math.abs(diff))}</span>`;
+    $('t-delta-sub').textContent = `${diff > 0 ? '+' : ''}${pct(last.change_vs_prev_pct)} vs ${monthLabel(prev.month)}`;
+  }
+  $('t-waste').textContent = pct(last.waste_pct);
+  $('t-waste-sub').textContent = `${usd(last.savings)} savings potential`;
+
+  const line = (label, data, color) => ({label, data, borderColor: color, backgroundColor: color, borderWidth: 2, tension: 0.25, pointRadius: 4, pointHoverRadius: 6, pointBorderColor: C.surface, pointBorderWidth: 2});
+  drawChart('chart-trend', {
+    type: 'line',
+    data: {labels: m.map(x => monthLabel(x.month)), datasets: [line('Total spend', m.map(x => x.spend), C.spend), line('Savings potential', m.map(x => x.savings), C.savings)]},
+    options: {responsive: true, maintainAspectRatio: false, interaction: {mode: 'index', intersect: false},
+      plugins: {legend: {display: false}, tooltip: {callbacks: {label: ctx => `${ctx.dataset.label}: ${usd(ctx.raw)}`}}},
+      scales: {x: {grid: {display: false}}, y: {beginAtZero: true, grid: {color: C.grid}, ticks: {callback: v => usd(v)}}}},
   });
 }
 
-function loadTrends(){
-  allHistory=TREND_HISTORY;
-  renderTrends();
+async function loadSnapshots() {
+  try {
+    const res = await fetch(API_BASE + '/api/history', {cache: 'no-store'});
+    const body = await res.json();
+    SNAPSHOTS = res.ok ? body : {error: body.detail || body.error};
+  } catch (_) {
+    SNAPSHOTS = {error: 'API not running — start it with python api.py'};
+  }
+  renderSnapshots();
 }
-// ── END TRENDS ─────────────────────────────────────────────────────────────
 
-document.addEventListener('DOMContentLoaded',()=>{
-  updateKPIs(DATA);
-  populateTables(DATA);
-  renderCharts(DATA);
+function renderSnapshots() {
+  const empty = $('snap-empty'), table = $('snap-table');
+  if (!SNAPSHOTS || SNAPSHOTS.error) {
+    empty.textContent = SNAPSHOTS ? `Snapshots unavailable: ${SNAPSHOTS.error}` : 'Loading snapshots…';
+    empty.style.display = ''; table.style.display = 'none';
+    return;
+  }
+  let rows = SNAPSHOTS;
+  if (snapDays && rows.length) {
+    const cutoff = new Date(); cutoff.setDate(cutoff.getDate() - snapDays);
+    rows = rows.filter(s => new Date(s.snapshot_date) >= cutoff);
+  }
+  if (!rows.length) {
+    empty.textContent = 'No snapshots in this range'; empty.style.display = ''; table.style.display = 'none';
+    return;
+  }
+  empty.style.display = 'none'; table.style.display = '';
+  $('snap-rows').innerHTML = rows.map(s => `<tr>
+      <td class="note mono">${esc(new Date(s.snapshot_date).toLocaleDateString('en-GB', {day: '2-digit', month: 'short', year: 'numeric'}))}</td>
+      <td class="num">${usd(s.cloud_spend_usd)}</td><td class="num">${usd(s.cloud_savings_usd)}</td>
+      <td class="num">${pct(s.cloud_waste_pct)}</td><td>${esc(s.most_expensive_svc)}</td></tr>`).join('');
+}
+
+// ── NAVIGATION + BOOT ────────────────────────────────────────────────────
+const TITLES = {cloud: 'Overview', 'cloud-services': 'Cost by Service', trends: 'Trends'};
+function showPage(name) {
+  document.querySelectorAll('.page').forEach(p => p.classList.toggle('active', p.id === 'page-' + name));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.toggle('active', n.dataset.page === name));
+  $('page-title').textContent = TITLES[name];
+  history.replaceState(null, '', '#' + name);
+  if (name === 'trends' && !SNAPSHOTS) loadSnapshots();
+}
+
+function renderAll(r) {
+  renderOverview(r);
+  initServiceFilters(r);
+  renderServices(r);
+  renderTrends(r);
+}
+
+async function refresh() {
+  const got = await fetchReport();
+  const badge = $('status-badge');
+  if (!got) {
+    if (!REPORT) $('load-error').style.display = 'block';
+    badge.textContent = 'Offline'; badge.className = 'badge err';
+    return;
+  }
+  $('load-error').style.display = 'none';
+  badge.textContent = 'Live'; badge.className = 'badge live';
+  $('source-label').textContent = got.data.data_source || '';
+  if (!REPORT || REPORT.generated_at !== got.data.generated_at) {
+    REPORT = got.data;
+    renderAll(REPORT);
+    $('sidebar-generated').textContent = 'Updated ' + new Date(REPORT.generated_at).toLocaleString('en-GB', {dateStyle: 'short', timeStyle: 'short'});
+  }
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  document.querySelectorAll('.nav-item').forEach(n => n.addEventListener('click', () => showPage(n.dataset.page)));
+  $('f-month').addEventListener('change', () => REPORT && renderServices(REPORT));
+  $('f-team').addEventListener('change', () => REPORT && renderServices(REPORT));
+  $('snap-filter').addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    document.querySelectorAll('#snap-filter button').forEach(x => x.classList.toggle('active', x === b));
+    snapDays = +b.dataset.days; renderSnapshots();
+  });
+  const fromHash = () => { const h = location.hash.slice(1); if (TITLES[h]) showPage(h); };
+  window.addEventListener('hashchange', fromHash);
+  fromHash();
+  refresh();
+  setInterval(refresh, REFRESH_MS);
 });
 </script>
 </body>
